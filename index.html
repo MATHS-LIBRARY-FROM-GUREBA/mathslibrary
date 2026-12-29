@@ -94,7 +94,7 @@ input:not([type=file]){width:100%;min-height:54px;border:2px solid var(--cz);bor
 .giris{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px 40px;align-items:end;padding:14px max(16px,4vw) 22px}.giris h1{font-size:clamp(34px,4vw,56px)}.giris p{margin-top:8px;font-size:clamp(17px,1.3vw,21px);max-width:40em}
 .rafy{background:var(--ka);padding:8px max(16px,4vw) 40px}.rf{padding-top:26px}.rf h2{font-size:clamp(23px,2vw,32px);margin-bottom:16px}.rf ul{list-style:none;margin:0;padding:0}
 .izg{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,13vw,230px),1fr));gap:26px 24px}.kt button{display:block;width:100%;padding:0;border:0;background:none;text-align:center}.kt img{display:block;width:100%;height:auto;aspect-ratio:300/424;border-radius:2px 6px 6px 2px;box-shadow:inset 6px 0 6px #0003,4px 6px 12px #3b2a1447;transition:transform .15s}.kt button:hover img{transform:translateY(-4px)}
-.kt span{display:block;position:relative;margin:-18px 8px 0;padding:8px 6px;min-height:42px;border-radius:9px;background:var(--ka);border:1.5px solid var(--cz);font-weight:600;line-height:1.35}.kt b{display:block;margin-top:9px;line-height:1.25}.kt.iste span{background:var(--kr);border-color:var(--kr);color:#fff}.kt.acik span{background:#157a3c;border-color:#157a3c;color:#fff}.kt.bekle span{background:#ffd84a;border-color:#ffd84a}.kt.yakin img,.kt.ret img{opacity:.8}.kt.yakin span,.kt.ret span{color:var(--so)}
+.kt span{display:block;position:relative;margin:-18px 8px 0;padding:8px 6px;min-height:42px;border-radius:9px;background:var(--ka);border:1.5px solid var(--cz);font-weight:600;line-height:1.35}.kt b{display:block;margin-top:9px;line-height:1.25}.kt.iste span{background:var(--kr);border-color:var(--kr);color:#fff}.kt.acik span{background:#157a3c;border-color:#157a3c;color:#fff}.kt.bekle span{background:#ffd84a;border-color:#ffd84a}.kt.yakin img,.kt.ret img{opacity:.8}.kt.yakin span,.kt.ret span,.kt.bak span{color:var(--so)}
 .ben{background:var(--du2);margin:0 calc(-1*max(16px,4vw));padding:22px max(16px,4vw) 26px;margin-top:-8px}
 .bul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px 30px}.bul button{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;width:100%;padding:0;border:0;background:none;text-align:left;align-items:start}.bul img{width:100%;border-radius:2px 5px 5px 2px}.bul b{font-size:19px}.bul button:hover b{text-decoration:underline}.bul span span{display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.bul mark{background:#ffc83d;color:inherit}
 .yol{padding-top:44px}.yol h2{font-size:clamp(23px,2vw,32px);margin-bottom:16px}.yol h3{font-size:19px;margin:0 0 6px;color:var(--kh)}.yol>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px 34px}.yol ol{list-style:none;margin:0;padding:0}.yol li{border-top:1.5px solid #5a351633}.yol li button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;background:none;font-weight:600;text-align:left}.yol li button:hover{text-decoration:underline}.yol li img{width:28px;height:40px;object-fit:cover;border-radius:2px}
@@ -253,18 +253,19 @@ function kitaplikAc(kok, api, sec = {}) {
   const inen = new Set(), dersler = typeof DERS === 'undefined' ? [] : DERS, yollar = typeof YOL === 'undefined' ? [] : YOL;
   const al = async p => { try { return await api(p) } catch (e) { return { tamam: false, hata: 'ag' } } };
   const yaz = (k, v) => Depo.koy(k, v).catch(() => { });
+  let bakildi = false; // sunucu hangi kitapların hazır olduğunu söyleyene kadar "İste" yazmayız
   const hazirMi = n => !dr.hazir || dr.hazir.includes(n);
-  const durum = n => dr.talepler[n] === 'Onaylandı' ? 'acik' : dr.talepler[n] === 'Bekliyor' ? 'bekle' : dr.talepler[n] === 'Reddedildi' ? 'ret' : hazirMi(n) ? 'iste' : 'yakin';
-  const ETIKET = () => ({ acik: L('Aç', 'Open'), bekle: L('Onay bekliyor', 'Waiting'), ret: L('İzin verilmedi', 'Not approved'), iste: L('İste', 'Request'), yakin: L('Yakında', 'Coming soon') });
+  const durum = n => dr.talepler[n] === 'Onaylandı' ? 'acik' : dr.talepler[n] === 'Bekliyor' ? 'bekle' : dr.talepler[n] === 'Reddedildi' ? 'ret' : !dr.hazir && !bakildi ? 'bak' : hazirMi(n) ? 'iste' : 'yakin';
+  const ETIKET = () => ({ acik: L('Aç', 'Open'), bekle: L('Onay bekliyor', 'Waiting'), ret: L('İzin verilmedi', 'Not approved'), iste: L('İste', 'Request'), yakin: L('Yakında', 'Coming soon'), bak: L('Bakılıyor', 'Checking') });
 
   // --- sunucuyla eşleşme
   const uygula = r => { dr = { talepler: r.talepler || {}, hazir: r.hazir, surum: r.surum || {} }; yaz('durum', dr) };
   const cikis = async () => { kim = null; dr = { talepler: {}, hazir: dr.hazir, surum: {} }; await Depo.sil('kimlik').catch(() => { }); await Depo.sil('durum').catch(() => { }); ciz() };
   const yenile = async () => {
-    if (!kim) { const r = await al({ islem: 'vitrin' }); if (r.tamam && !kim && JSON.stringify(r.hazir) !== JSON.stringify(dr.hazir)) { dr.hazir = r.hazir; ciz() } return }
+    if (!kim) { const r = await al({ islem: 'vitrin' }), ilk = !bakildi; bakildi = true; if (kim) return; const fark = r.tamam && JSON.stringify(r.hazir) !== JSON.stringify(dr.hazir); if (fark) dr.hazir = r.hazir; if (fark || ilk) ciz(); return }
     const j = kim.jeton, r = await al({ islem: 'durumlar', jeton: j }); if (!kim || kim.jeton !== j) return;
     if (r.hata === 'giris') { await cikis(); haber(hataYaz('giris')); return }
-    const once = JSON.stringify([dr, cevrim]), eski = dr.talepler;
+    bakildi = true; const once = JSON.stringify([dr, cevrim]), eski = dr.talepler;
     if (!r.tamam) { cevrim = false; if (JSON.stringify([dr, cevrim]) !== once) ciz(); return }
     cevrim = true; uygula(r);
     for (const n of [...inen]) if (dr.talepler[n] !== 'Onaylandı') { inen.delete(n); await Depo.sil('kitap:' + n) }
@@ -318,6 +319,7 @@ function kitaplikAc(kok, api, sec = {}) {
       const d = durum(n), m = $h('p', { class: 'hata', role: 'alert' }, hata), tek = (y, f) => { const b = dugme(null, y, async () => { b.disabled = true; await f(); b.disabled = false }, { class: 'ana by ilk' }); return b };
       if (d === 'acik') koy(is, tek(L('Kitabı aç', 'Open the book'), () => ac(n)), hata && m);
       else if (d === 'bekle') koy(is, $h('div', { class: 'bilgi' }, ik('saat'), $h('div', {}, $h('b', {}, L('İsteğin yayıncıda', 'The publisher has your request')), $h('p', {}, L(`Onaylanınca ${kim.eposta} adresine haber gelir ve kitap burada açılır. Bu arada başka kitap da isteyebilirsin.`, `When it is approved we write to ${kim.eposta} and the book opens here. You can request other books meanwhile.`)))));
+      else if (d === 'bak') koy(is, $h('div', { class: 'bilgi' }, ik('saat'), $h('p', {}, L('Kitabın açık olup olmadığına bakılıyor.', 'Checking whether this book is open.'))));
       else if (d === 'ret') koy(is, $h('div', { class: 'bilgi' }, ik('kilit'), $h('p', {}, L('Yayıncı bu kitap için izin vermedi.', 'The publisher did not approve this book.'))));
       else if (d === 'yakin') koy(is, $h('div', { class: 'bilgi' }, ik('saat'), $h('p', {}, L('Bu kitap yakında açılacak. Örnek sayfalarına şimdiden bakabilirsin.', 'This book is coming soon. You can already look at its sample pages.'))));
       else if (kim) koy(is, tek(L('Bu kitabı iste', 'Request this book'), iste), m);
