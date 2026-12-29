@@ -1,6 +1,7 @@
-// Yönetici paneli. Onay ekranıyla aynı anahtarı ve yalnız onun kullandığı iki işlemi kullanır:
+// Yönetici paneli. Girişi okurlarınkiyle aynıdır: adres + postaya gelen kod. Yalnız kütüphane sahibinin adresi girer.
+// Eski onay postalarındaki #anahtar da kabul edilir. Kullandığı işlemler: programIste, giris (yonetici:1) ve
 //   liste -> {tamam, talepler:[{id,fasikul,eposta,tarih,durum}], kisi:[{eposta}]}      karar {id | [id], durum} -> aynı liste
-// Sunucu (Apps Script), program ve onay ekranı değişmez. Okurdan gelen her yazı düz metin olarak basılır.
+// Okurdan gelen her yazı düz metin olarak basılır.
 {
 const API = 'https://script.google.com/macros/s/AKfycbzU39Kglls99e0rAseXuAKg5ZC4tQJk0wE46nzkpY_GWtftCF-95_l69zZ2ui5_MWz6gQ/exec';
 const KITAP = ['', 'Trigonometry', 'Logarithms', 'Quadratics', 'Calculus', 'Counting and Probability', 'Functions', 'Coordinate Geometry', 'Triangles', 'Polygons and Quadrilaterals', 'Circles', 'Solids', 'Vectors', 'Sequences and Series', 'Statistics', 'Polynomials', 'Complex Numbers', 'Numbers', 'Sets, Logic and Relations', 'Algebra', 'Matrices'];
@@ -8,11 +9,11 @@ const $ = i => document.getElementById(i);
 const h = (t, o, ...c) => { const e = document.createElement(t); for (const k in o || {}) { const v = o[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v) } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e };
 const dg = (y, f, c) => h('button', { type: 'button', class: c, onclick: f }, y);
 const canli = async p => { const r = await fetch(API, { method: 'POST', body: JSON.stringify(p), credentials: 'omit', redirect: 'follow' }); if (!r.ok) throw Error(r.status); return r.json() };
-const HATA = { ag: 'Bağlantı kurulamadı. İnterneti kontrol edip yeniden dene.', anahtar: 'Anahtar doğru değil.' };
-let anahtar = null, v = null, sekme = 'ozet', ara = '', acik = null, mesgul = false, alan, zh;
-const al = async p => { try { return await (self.ORNEK_API || canli)({ ...p, anahtar }) } catch (e) { return { hata: 'ag' } } };
+const HATA = { eposta: 'Bu bir e-posta adresine benzemiyor.', kod: 'Kod uymadı ya da süresi geçti. Postandaki son kodu yaz.', cok: 'Bugün bu adrese 5 posta gitti. Yarın yeniden dene.', posta: 'Posta şu an gönderilemedi. Biraz sonra yeniden dene.', ag: 'Bağlantı kurulamadı. İnterneti kontrol edip yeniden dene.', anahtar: 'Anahtar doğru değil.' };
+let anahtar = null, jeton = null, v = null, sekme = 'ozet', ara = '', acik = null, mesgul = false, alan, zh;
+const al = async p => { try { return await (self.ORNEK_API || canli)({ ...p, ...(jeton ? { jeton } : anahtar ? { anahtar } : {}) }) } catch (e) { return { hata: 'ag' } } };
 const haber = m => { $('hb').textContent = m; clearTimeout(zh); zh = setTimeout(() => $('hb').textContent = '', 4500) };
-const sakla = k => { try { k ? localStorage.setItem('gureba-yonetici', k) : localStorage.removeItem('gureba-yonetici') } catch (e) { } };
+const sakla = (ad, k) => { try { k ? localStorage.setItem(ad, k) : localStorage.removeItem(ad) } catch (e) { } };
 const ad = n => KITAP[+n] || 'Fasikül ' + n;
 const kucuk = s => String(s).trim().toLowerCase();
 const tarih = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) };
@@ -21,9 +22,9 @@ const say = (l, d) => l.filter(o => o.durum === d).length;
 const oku = () => { const m = new Map(); for (const k of v.kisi || []) m.set(kucuk(k.eposta), []); for (const o of v.talepler) { const k = kucuk(o.eposta); m.has(k) || m.set(k, []); m.get(k).push(o) } return [...m].map(([e, l]) => ({ e, l: l.sort(yeni) })).sort((a, b) => say(b.l, 'Bekliyor') - say(a.l, 'Bekliyor') || a.e.localeCompare(b.e)) };
 
 const sor = (b, m, e, f) => { $('sb').textContent = b; $('sm').textContent = m; $('se').textContent = e; $('se').onclick = () => { $('sor').close(); f() }; $('sv').onclick = () => $('sor').close(); $('sor').showModal(); $('sv').focus() };
-const karar = async (id, durum) => { if (mesgul) return; mesgul = true; const r = await al({ islem: 'karar', id, durum }); mesgul = false; if (!r.tamam) return haber(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'); v = r; ciz(); haber(durum === 'Onaylandı' ? (Array.isArray(id) && id.length > 1 ? `${id.length} istek onaylandı.` : 'Onaylandı. Fasikül okurun programında açılır.') : 'Kaydedildi.') };
+const karar = async (id, durum) => { if (mesgul) return; mesgul = true; const r = await al({ islem: 'karar', id, durum }); mesgul = false; if (!r.tamam) return haber(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'); v = r; ciz(); haber(durum !== 'Onaylandı' ? 'Kaydedildi.' : (Array.isArray(id) && id.length > 1 ? `${id.length} istek onaylandı. ` : 'Onaylandı. ') + (r.postasiz ? 'Bugünkü posta hakkı bitti, haber gitmedi. Kitap yine de açık.' : 'Okura haber gitti.')) };
 const toplu = (l, kim) => sor(`${l.length} isteği onayla`, `${kim}: ${l.length > 6 ? l.slice(0, 6).map(o => ad(o.fasikul)).join(', ') + ' ve ötekiler' : l.map(o => ad(o.fasikul)).join(', ')}.`, 'Hepsini onayla', () => karar(l.map(o => o.id), 'Onaylandı'));
-const kapat = o => o.durum === 'Onaylandı' ? sor('İzni kaldır', `${ad(o.fasikul)} fasikülü ${o.eposta} adresinde kapanır.`, 'İzni kaldır', () => karar(o.id, 'Reddedildi')) : karar(o.id, 'Reddedildi');
+const kapat = o => o.durum === 'Onaylandı' ? sor('İzni kaldır', `${ad(o.fasikul)} kitabı ${o.eposta} adresinde kapanır.`, 'İzni kaldır', () => karar(o.id, 'Reddedildi')) : karar(o.id, 'Reddedildi');
 // kim: satırda okur mu, kitap mı yazsın
 const satir = (o, kim) => h('li', { class: 'st' }, h('img', { src: `kapak/${+o.fasikul}.jpg`, alt: '' }), h('div', {}, h('b', {}, kim === 'okur' ? o.eposta : ad(o.fasikul)), h('span', {}, kim === 'ikisi' ? o.eposta + ' · ' + tarih(o.tarih) : tarih(o.tarih)), kim !== 'ikisi' && h('span', { class: 'et ' + o.durum }, o.durum === 'Onaylandı' ? 'Açık' : o.durum)),
   h('div', { class: 'dy' }, o.durum !== 'Onaylandı' && dg('Onayla', () => karar(o.id, 'Onaylandı'), 'ana'), o.durum !== 'Reddedildi' && dg(o.durum === 'Onaylandı' ? 'İzni kaldır' : 'Reddet', () => kapat(o))));
@@ -36,7 +37,7 @@ const ozet = () => { const O = oku(), T = v.talepler, B = T.filter(o => o.durum 
 const acilir = (anah, bas, ic) => { const a = acik === anah; return h('li', {}, h('button', { type: 'button', class: 'sr' + (bas.k ? ' kt' : ''), 'aria-expanded': String(a), 'data-a': anah, onclick: () => { acik = a ? null : anah; liste(); alan.querySelector(`[data-a="${CSS.escape(anah)}"]`)?.focus() } }, bas.ic), a && h('div', { class: 'ic' }, ic())) };
 const ozt = l => { const b = say(l, 'Bekliyor'), a = say(l, 'Onaylandı'), r = say(l, 'Reddedildi'); return h('small', {}, b ? h('b', {}, `${b} bekliyor`) : '', [b && (a || r) ? ', ' : '', a ? `${a} açık` : '', a && r ? ', ' : '', r ? `${r} reddedildi` : ''].join('') || (b ? '' : 'istek yok')) };
 const okurlar = () => { const q = kucuk(ara), L = oku().filter(k => k.e.includes(q)); $('bil').textContent = `${L.length} okur`;
-  return L.length ? h('ul', {}, L.map(k => acilir('o:' + k.e, { ic: [h('span', {}, k.e), ozt(k.l)] }, () => { const b = k.l.filter(o => o.durum === 'Bekliyor'); return k.l.length ? [b.length > 1 && h('div', { class: 'tp' }, dg(`Bekleyen ${b.length} isteği onayla`, () => toplu(b, k.e), 'ana')), h('ul', {}, k.l.map(o => satir(o, 'kitap')))] : h('p', { class: 'bo' }, 'Bu okur programı aldı, henüz kitap istemedi.') }))) : h('p', { class: 'bo' }, 'Bu adresle okur yok.') };
+  return L.length ? h('ul', {}, L.map(k => acilir('o:' + k.e, { ic: [h('span', {}, k.e), ozt(k.l)] }, () => { const b = k.l.filter(o => o.durum === 'Bekliyor'); return k.l.length ? [b.length > 1 && h('div', { class: 'tp' }, dg(`Bekleyen ${b.length} isteği onayla`, () => toplu(b, k.e), 'ana')), h('ul', {}, k.l.map(o => satir(o, 'kitap')))] : h('p', { class: 'bo' }, 'Bu okur kod istedi, henüz kitap istemedi.') }))) : h('p', { class: 'bo' }, 'Bu adresle okur yok.') };
 const kitaplar = () => { const q = kucuk(ara), N = KITAP.map((_, n) => n).filter(n => n && kucuk(KITAP[n]).includes(q)); $('bil').textContent = `${N.length} kitap`;
   return N.length ? h('ul', {}, N.map(n => { const l = v.talepler.filter(o => +o.fasikul === n).sort(yeni); return acilir('k:' + n, { k: 1, ic: [h('img', { src: `kapak/${n}.jpg`, alt: '' }), h('span', {}, `${n}. ${KITAP[n]}`), ozt(l)] }, () => l.length ? h('ul', {}, l.map(o => satir(o, 'okur'))) : h('p', { class: 'bo' }, 'Bu kitabı henüz kimse istemedi.')) })) : h('p', { class: 'bo' }, 'Bu adla kitap yok.') };
 
@@ -45,14 +46,31 @@ const kopyala = async () => { const g = s => { s = String(s).replace(/[\t\r\n]+/
   try { await navigator.clipboard.writeText(s.map(r => r.map(g).join('\t')).join('\n')); haber(`${s.length - 1} okur kopyalandı. Excel'de bir hücreye yapıştır.`) } catch (e) { haber('Tarayıcı kopyalamaya izin vermedi.') } };
 
 const liste = () => alan.replaceChildren(sekme === 'okurlar' ? okurlar() : kitaplar());
+const BAS = document.title;
 const ciz = () => { const B = say(v.talepler, 'Bekliyor'), kalan = document.activeElement?.id === 'ara', git = s => { sekme = s; ara = ''; acik = null; ciz(); $('kok').querySelector('[aria-current]').focus() };
-  const m = h('main'); $('kok').replaceChildren(h('div', { class: 'ust' }, h('div', { class: 'bs' }, h('h1', {}, 'Yönetici paneli'), dg('Yenile', () => yenile(true), 'bag'), dg('Çıkış', () => sor('Çıkış', 'Anahtar bu cihazdan silinir. Onay ekranı da yeniden anahtar ister.', 'Çık', () => { sakla(null); anahtar = v = null; giris() }), 'bag')),
+  document.title = (B ? `(${B}) ` : '') + BAS;
+  const m = h('main'); $('kok').replaceChildren(h('div', { class: 'ust' }, h('div', { class: 'bs' }, h('h1', {}, 'Yönetici paneli'), dg('Yenile', () => yenile(true), 'bag'), dg('Çıkış', () => sor('Çıkış', 'Bu cihazda panel kapanır. Yeniden girmek için postana yeni kod gelir.', 'Çık', () => { sakla('gureba-yonetici'); sakla('gureba-yonetici-jeton'); anahtar = jeton = v = null; sekme = 'ozet'; ara = ''; acik = null; document.title = BAS; giris() }), 'bag')),
     h('nav', { 'aria-label': 'Bölümler' }, [['ozet', 'Özet'], ['okurlar', 'Okurlar'], ['kitaplar', 'Kitaplar']].map(([k, y]) => h('button', { type: 'button', 'aria-current': sekme === k ? 'page' : null, onclick: () => git(k) }, y, k === 'ozet' && B > 0 && h('i', { 'aria-label': `${B} bekleyen` }, String(B)))))), m);
   if (sekme === 'ozet') return m.append(...ozet());
   alan = h('div'); m.append(h('div', { class: 'ara' }, h('input', { id: 'ara', type: 'search', autocomplete: 'off', 'aria-label': sekme === 'okurlar' ? 'Okur ara' : 'Kitap ara', placeholder: sekme === 'okurlar' ? 'E-posta adresiyle ara' : 'Kitap adıyla ara', oninput: e => { ara = e.target.value; liste() } }), sekme === 'okurlar' && dg('Listeyi kopyala', kopyala)), h('p', { class: 'bil', id: 'bil', role: 'status' }), alan); $('ara').value = ara; liste(); if (kalan) $('ara').focus() };
 const yenile = async ses => { if (!v || mesgul) return; const r = await al({ islem: 'liste' }); if (!v || mesgul) return; if (!r.tamam) { if (ses) haber(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'); return } const f = JSON.stringify(r) !== JSON.stringify(v); v = r; if (f && !$('sor').open) { const y = scrollY; ciz(); scrollTo(0, y) } if (ses) haber(f ? 'Liste yenilendi.' : 'Liste güncel.') };
-const giris = (m0 = '') => { const i = h('input', { id: 'anahtar', type: 'password', autocomplete: 'current-password' }), m = h('p', { class: 'ht', role: 'alert' }, m0), b = h('button', { type: 'submit', class: 'ana' }, 'Paneli aç');
-  $('kok').replaceChildren(h('form', { class: 'gr', onsubmit: async e => { e.preventDefault(); b.disabled = true; anahtar = i.value.trim(); const r = await al({ islem: 'liste' }); b.disabled = false; if (!r.tamam) { m.textContent = HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'; return } sakla(anahtar); v = r; ciz() } }, h('h1', {}, 'Yönetici paneli'), h('label', { for: 'anahtar' }, 'Yönetici anahtarın (onay ekranındakiyle aynı)'), i, m, b)); i.focus() };
-(async () => { try { anahtar = localStorage.getItem('gureba-yonetici') } catch (e) { } if (self.ORNEK_API) anahtar = 'ornek'; if (!anahtar) return giris(); const r = await al({ islem: 'liste' }); if (r.tamam) { v = r; ciz() } else giris(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.') })();
+const giris = (m0 = '') => {
+  let adres = '';
+  const kutu = (...ic) => $('kok').replaceChildren(h('div', { class: 'gr' }, h('h1', {}, 'Yönetici paneli'), ...ic));
+  const gonder = async (m, b) => { m.textContent = ''; b.disabled = true; const r = await al({ islem: 'programIste', eposta: adres, dil: 'tr' }); b.disabled = false; if (!r.tamam) { m.textContent = HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'; return false } return true };
+  const adresCiz = (y = '') => { const i = h('input', { id: 'adres', type: 'email', autocomplete: 'email', inputmode: 'email' }), m = h('p', { class: 'ht', role: 'alert' }, y), b = h('button', { type: 'submit', class: 'ana' }, 'Kodu postama gönder'); i.value = adres;
+    kutu(h('form', { onsubmit: async e => { e.preventDefault(); adres = i.value.trim(); if (await gonder(m, b)) kodCiz() } }, h('label', { for: 'adres' }, 'Kütüphane sahibinin e-posta adresi'), i, m, b)); i.focus() };
+  const kodCiz = () => { const i = h('input', { id: 'kod', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, placeholder: '000 000' }), m = h('p', { class: 'ht', role: 'alert' }), b = h('button', { type: 'submit', class: 'ana' }, 'Paneli aç');
+    const f = h('form', { onsubmit: async e => { e.preventDefault(); if (b.disabled) return; b.disabled = true; m.textContent = ''; const r = await al({ islem: 'giris', eposta: adres, kod: i.value, yonetici: 1 }); b.disabled = false; if (!r.tamam) { m.textContent = HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'; i.select(); return } jeton = r.jeton; sakla('gureba-yonetici-jeton', jeton); const l = await al({ islem: 'liste' }); if (!l.tamam) { m.textContent = HATA[l.hata] || 'Bir şey ters gitti. Yeniden dene.'; return } v = l; ciz() } },
+      h('label', { for: 'kod' }, `${adres} adresine gelen 6 haneli kod`), i, m, b);
+    i.addEventListener('input', () => { if (i.value.replace(/\D/g, '').length === 6) f.requestSubmit() });
+    kutu(f, h('div', {}, dg('Yeni kod gönder', async e => { if (await gonder(m, e.target)) haber('Yeni kod gönderildi.') }, 'bag'), dg('Adresi değiştir', () => adresCiz(), 'bag'))); i.focus() };
+  adresCiz(m0) };
+(async () => {
+  try { if (/^#[\w-]{24,}$/.test(location.hash)) { sakla('gureba-yonetici', location.hash.slice(1)); history.replaceState(null, '', location.pathname) } jeton = localStorage.getItem('gureba-yonetici-jeton'); anahtar = localStorage.getItem('gureba-yonetici') } catch (e) { }
+  if (self.ORNEK_API) jeton = 'ornek'; if (!jeton && !anahtar) return giris();
+  let r = await al({ islem: 'liste' }); if (r.hata === 'anahtar' && jeton && anahtar) { jeton = null; r = await al({ islem: 'liste' }) }
+  if (r.tamam) { v = r; ciz() } else if (r.hata === 'anahtar') { anahtar = jeton = null; giris('Bu cihazın izni kapanmış. Yeniden kod iste.') } else { giris(HATA.ag) } })();
 setInterval(() => document.hidden || yenile(), 30000);
+self.panelYenile = () => yenile();
 }
