@@ -1,4 +1,4 @@
-// Yönetici paneli. Onay ekranıyla aynı anahtarı ve yalnız onun kullandığı iki işlemi kullanır:
+// Yönetici paneli. Yönetici ya programa kendi adresiyle girmiştir (jeton), ya da onay anahtarını yazar. İki işlem kullanır:
 //   liste -> {tamam, talepler:[{id,fasikul,eposta,tarih,durum}], kisi:[{eposta}]}      karar {id | [id], durum} -> aynı liste
 // Sunucu (Apps Script), program ve onay ekranı değişmez. Okurdan gelen her yazı düz metin olarak basılır.
 {
@@ -8,11 +8,14 @@ const $ = i => document.getElementById(i);
 const h = (t, o, ...c) => { const e = document.createElement(t); for (const k in o || {}) { const v = o[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v) } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e };
 const dg = (y, f, c) => h('button', { type: 'button', class: c, onclick: f }, y);
 const canli = async p => { const r = await fetch(API, { method: 'POST', body: JSON.stringify(p), credentials: 'omit', redirect: 'follow' }); if (!r.ok) throw Error(r.status); return r.json() };
-const HATA = { ag: 'Bağlantı kurulamadı. İnterneti kontrol edip yeniden dene.', anahtar: 'Anahtar doğru değil.' };
-let anahtar = null, v = null, sekme = 'ozet', ara = '', acik = null, mesgul = false, alan, zh;
-const al = async p => { try { return await (self.ORNEK_API || canli)({ ...p, anahtar }) } catch (e) { return { hata: 'ag' } } };
+const HATA = { ag: 'Bağlantı kurulamadı. İnterneti kontrol edip yeniden dene.', anahtar: 'Anahtar doğru değil.', yetki: 'Kütüphaneye girdiğin adres yönetici adresi değil.' };
+let anahtar = null, jeton = null, v = null, sekme = 'ozet', ara = '', acik = null, mesgul = false, alan, zh;
+const al = async p => { try { return await (self.ORNEK_API || canli)({ ...p, ...(anahtar ? { anahtar } : { jeton }) }) } catch (e) { return { hata: 'ag' } } };
 const haber = m => { $('hb').textContent = m; clearTimeout(zh); zh = setTimeout(() => $('hb').textContent = '', 4500) };
 const sakla = k => { try { k ? localStorage.setItem('gureba-yonetici', k) : localStorage.removeItem('gureba-yonetici') } catch (e) { } };
+// Programın sakladığı giriş (aynı site). Veritabanı yoksa kurulmaz: boş kurulum programı bozar.
+const programGirisi = () => new Promise(r => { try { const q = indexedDB.open('gureba-kutuphane'); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = q.onblocked = () => r(null); q.onsuccess = () => { const d = q.result, s = x => { d.close(); r(x) }; try { const g = d.transaction('kv').objectStore('kv').get('kimlik'); g.onsuccess = () => s(g.result?.jeton || null); g.onerror = () => s(null) } catch (e) { s(null) } } } catch (e) { r(null) } });
+const kutuphane = () => { location.href = '../program/' };
 const ad = n => KITAP[+n] || 'Fasikül ' + n;
 const kucuk = s => String(s).trim().toLowerCase();
 const tarih = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) };
@@ -46,13 +49,16 @@ const kopyala = async () => { const g = s => { s = String(s).replace(/[\t\r\n]+/
 
 const liste = () => alan.replaceChildren(sekme === 'okurlar' ? okurlar() : kitaplar());
 const ciz = () => { const B = say(v.talepler, 'Bekliyor'), kalan = document.activeElement?.id === 'ara', git = s => { sekme = s; ara = ''; acik = null; ciz(); $('kok').querySelector('[aria-current]').focus() };
-  const m = h('main'); $('kok').replaceChildren(h('div', { class: 'ust' }, h('div', { class: 'bs' }, h('h1', {}, 'Yönetici paneli'), dg('Yenile', () => yenile(true), 'bag'), dg('Çıkış', () => sor('Çıkış', 'Anahtar bu cihazdan silinir. Onay ekranı da yeniden anahtar ister.', 'Çık', () => { sakla(null); anahtar = v = null; giris() }), 'bag')),
+  const m = h('main'); $('kok').replaceChildren(h('div', { class: 'ust' }, h('div', { class: 'bs' }, h('h1', {}, 'Yönetici paneli'), dg('Yenile', () => yenile(true), 'bag'), dg('Kütüphane', kutuphane, 'bag'), anahtar && dg('Çıkış', () => sor('Çıkış', 'Anahtar bu cihazdan silinir. Onay ekranı da yeniden anahtar ister.', 'Çık', () => { sakla(null); anahtar = v = null; basla() }), 'bag')),
     h('nav', { 'aria-label': 'Bölümler' }, [['ozet', 'Özet'], ['okurlar', 'Okurlar'], ['kitaplar', 'Kitaplar']].map(([k, y]) => h('button', { type: 'button', 'aria-current': sekme === k ? 'page' : null, onclick: () => git(k) }, y, k === 'ozet' && B > 0 && h('i', { 'aria-label': `${B} bekleyen` }, String(B)))))), m);
   if (sekme === 'ozet') return m.append(...ozet());
   alan = h('div'); m.append(h('div', { class: 'ara' }, h('input', { id: 'ara', type: 'search', autocomplete: 'off', 'aria-label': sekme === 'okurlar' ? 'Okur ara' : 'Kitap ara', placeholder: sekme === 'okurlar' ? 'E-posta adresiyle ara' : 'Kitap adıyla ara', oninput: e => { ara = e.target.value; liste() } }), sekme === 'okurlar' && dg('Listeyi kopyala', kopyala)), h('p', { class: 'bil', id: 'bil', role: 'status' }), alan); $('ara').value = ara; liste(); if (kalan) $('ara').focus() };
 const yenile = async ses => { if (!v || mesgul) return; const r = await al({ islem: 'liste' }); if (!v || mesgul) return; if (!r.tamam) { if (ses) haber(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'); return } const f = JSON.stringify(r) !== JSON.stringify(v); v = r; if (f && !$('sor').open) { const y = scrollY; ciz(); scrollTo(0, y) } if (ses) haber(f ? 'Liste yenilendi.' : 'Liste güncel.') };
-const giris = (m0 = '') => { const i = h('input', { id: 'anahtar', type: 'password', autocomplete: 'current-password' }), m = h('p', { class: 'ht', role: 'alert' }, m0), b = h('button', { type: 'submit', class: 'ana' }, 'Paneli aç');
-  $('kok').replaceChildren(h('form', { class: 'gr', onsubmit: async e => { e.preventDefault(); b.disabled = true; anahtar = i.value.trim(); const r = await al({ islem: 'liste' }); b.disabled = false; if (!r.tamam) { m.textContent = HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'; return } sakla(anahtar); v = r; ciz() } }, h('h1', {}, 'Yönetici paneli'), h('label', { for: 'anahtar' }, 'Yönetici anahtarın (onay ekranındakiyle aynı)'), i, m, b)); i.focus() };
-(async () => { try { anahtar = localStorage.getItem('gureba-yonetici') } catch (e) { } if (self.ORNEK_API) anahtar = 'ornek'; if (!anahtar) return giris(); const r = await al({ islem: 'liste' }); if (r.tamam) { v = r; ciz() } else giris(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.') })();
+const giris = (m0 = '') => { const i = h('input', { id: 'anahtar', type: 'password', autocomplete: 'current-password' }), m = h('p', { class: 'ht', role: 'alert' }, m0), b = h('button', { type: 'submit' }, 'Anahtarla aç');
+  $('kok').replaceChildren(h('form', { class: 'gr', onsubmit: async e => { e.preventDefault(); b.disabled = true; anahtar = i.value.trim(); const r = await al({ islem: 'liste' }); b.disabled = false; if (!r.tamam) { anahtar = null; m.textContent = HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.'; return } sakla(anahtar); v = r; ciz() } }, h('h1', {}, 'Yönetici paneli'), h('p', {}, 'Kütüphaneye yönetici e-postanla gir, sonra yukarıdaki Yönetici düğmesine bas.'), dg('Kütüphaneye gir', kutuphane, 'ana'), h('details', {}, h('summary', {}, 'Onay anahtarım var'), h('label', { for: 'anahtar' }, 'Onay anahtarı (postadaki 6 haneli kod değil)'), i, b), m)) };
+const basla = async () => { try { anahtar = localStorage.getItem('gureba-yonetici') } catch (e) { } if (self.ORNEK_API) anahtar = 'ornek'; jeton = await programGirisi(); let r = null;
+  if (anahtar) r = await al({ islem: 'liste' }); if (jeton && (!r || r.hata === 'anahtar')) { anahtar = null; r = await al({ islem: 'liste' }); if (r.hata === 'anahtar') r.hata = 'yetki' }
+  if (!r) return giris(); if (r.tamam) { v = r; ciz() } else { anahtar = null; giris(HATA[r.hata] || 'Bir şey ters gitti. Yeniden dene.') } };
+basla();
 setInterval(() => document.hidden || yenile(), 30000);
 }
