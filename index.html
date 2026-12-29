@@ -141,7 +141,7 @@ const ac_=async b=>{const v=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return n
 async function kitapHazirla(K){if(!K.paket)return K;const [q,z]=await Promise.all([ac_(K.paket.sorular),ac_(K.paket.soz)]);const soz=JSON.parse(z),bel=new Map();K={...K,sorular:JSON.parse(q)};
  K.sayfaAl=i=>{if(!bel.has(i)){if(bel.size>7)bel.delete(bel.keys().next().value);bel.set(i,ac_(K.paket.s[i]).then(t=>{const h=[...new Set(t.match(/#g[0-9a-f]+(?=")/g)||[])].map(x=>`<g id="${x.slice(1)}">${soz[x.slice(1)]}</g>`).join('');const s=K.sayfalar[i].s;
   return`<svg class="bsv" viewBox="${K.paket.vb}" xmlns="http://www.w3.org/2000/svg"><defs>${h}</defs>${t}</svg>`+K.sorular.filter(q=>q.s===s).map(q=>`<div class="bolge" data-soru="${q.id}" style="left:${q.yer[0]}px;top:${q.yer[1]}px;width:${q.yer[2]}px;height:${q.yer[3]}px"></div>`).join('')}))}return bel.get(i)};return K}
-function okuyucuAc(kok,K,eposta,kapat){
+function okuyucuAc(kok,K,eposta,kapat,izle){ // izle(sayfa): hangi basılı sayfada kalındığını bildirir
  const RENK=['#1b1b18','#d8283a','#1a4a8a','#157a3c','#e07b00'],FOS=['#ffd84a','#8fe08a','#8fd0ff','#ffa6c8'],KAL=[3,6,12];
  let mod='soru',si=0,pi=0,sek='soru',ar='kalem',renk=RENK[1],fos=FOS[0],kal=3,s=1,x=0,y=0,otur=true,genislet=true,kalemVar=false,acikAdim=0,cevapAcik=false,secili=null,veri={c:[],n:[]},geri=[],ileri=[],anahtar='',kirli=false,zaman=0,surum=0;
  const kagit=$h('div',{class:'kgt'}),notlar=$h('div',{class:'ntl'}),cv=$h('canvas',{class:'mur'}),sahne=$h('main',{class:'shn'},kagit,cv,notlar),g=cv.getContext('2d');
@@ -204,7 +204,7 @@ function okuyucuAc(kok,K,eposta,kapat){
  const sigdirYazi=()=>{const ic=kagit.querySelector('.sr,.adm'),a=kagit.querySelector('.secl,.cvp');if(!ic)return;const sl=kagit.querySelector('.secl');if(sl&&[...sl.children].some(e=>e.scrollWidth>e.clientWidth+1))sl.classList.add('iki');for(const f of [30,28,26,24,22,20,18,16]){kagit.style.setProperty('--f',f+'px');kagit.style.setProperty('--fo',Math.max(.62,(f/30)**1.6).toFixed(3));const sinir_=a?a.offsetTop-8:590,alt_=Math.max(...[...ic.querySelectorAll('.sm,.sf,li')].map(e=>{let t=0,n=e;while(n&&n!==kagit){t+=n.offsetTop;n=n.offsetParent}return t+e.offsetHeight}));if(alt_<=sinir_&&ic.scrollWidth<=ic.clientWidth+1)break}};
  const sec=i=>{secili=secili===i?null:i;icerik()};
  const yukle=async()=>{await kaydet();const k=ON+(mod==='sayfa'?'s'+sayfa().s:soru().id+':'+sek),v=++surum;anahtar=k;veri={c:[],n:[]};geri=[];ileri=[];su=silinen=null;icerik();notCiz();sigdir();ustCiz();aracCiz();const o=await Depo.al(k).catch(()=>null);if(v!==surum)return;if(o){veri.c=[...o.c,...veri.c];veri.n=[...o.n,...veri.n]}notCiz();ciz();aracCiz();Depo.koy('yer:'+K.no,{mod,si,pi}).catch(()=>{})};
- const git=(m,i)=>{const n=m==='soru'?K.sorular.length:K.sayfalar.length;if(i<0||i>=n)return;mod=m;if(m==='soru'){si=i;pi=Math.max(0,K.sayfalar.findIndex(p=>p.s===soru().s))}else{pi=i;const j=K.sorular.findIndex(q=>q.s===sayfa().s);if(j>=0)si=j}sek='soru';cevapAcik=false;acikAdim=0;secili=null;yukle()};
+ const git=(m,i)=>{const n=m==='soru'?K.sorular.length:K.sayfalar.length;if(i<0||i>=n)return;mod=m;if(m==='soru'){si=i;pi=Math.max(0,K.sayfalar.findIndex(p=>p.s===soru().s))}else{pi=i;const j=K.sorular.findIndex(q=>q.s===sayfa().s);if(j>=0)si=j}sek='soru';cevapAcik=false;acikAdim=0;secili=null;yukle();if(izle)izle(m==='sayfa'?sayfa().s:soru().s)};
  const ilerle=d=>git(mod,(mod==='soru'?si:pi)+d);
  const sekme=k=>{sek=k;yukle()};
  // --- numaraya git
@@ -275,6 +275,17 @@ function kitaplikAc(kok, api, sec = {}) {
   };
   const indir = async n => { const r = await al({ islem: 'kitap', jeton: kim.jeton, fasikul: n }); if (!r.tamam) return r.hata; await Depo.koy('kitap:' + n, r.kitap); await Depo.koy('surum:' + n, (dr.surum || {})[n]); inen.add(n); return null };
 
+  // --- isimsiz sayım: hangi kitaba bakıldı, hangisi açıldı, hangi konuda kalındı. Kim olduğu yazılmaz.
+  // Sayılar cihazda birikir, en çok dakikada bir toplu gider; internet yoksa sonraya kalır.
+  let sayilar = {}, gidiyor = false, sonGidis = 0, zs = 0; const bakilan = new Set();
+  const say = (tur, n, konu = '') => { const a = [tur, n, konu].join(':'); sayilar[a] = (sayilar[a] || 0) + 1; yaz('sayac', sayilar); clearTimeout(zs); zs = setTimeout(sayYolla, Math.max(sec.sayAra || 5000, sonGidis + (sec.sayAra || 60000) - Date.now())) };
+  const sayYolla = async () => {
+    const l = Object.entries(sayilar).slice(0, 30); if (!l.length || gidiyor) return; gidiyor = true; sonGidis = Date.now();
+    const r = await al({ islem: 'say', jeton: kim ? kim.jeton : undefined, olay: l.map(([a, k]) => { const [t, n, u] = a.split(':'); return [t, +n, u, k] }) }); gidiyor = false;
+    if (r.tamam) { for (const [a, k] of l) if (!(sayilar[a] -= k)) delete sayilar[a]; yaz('sayac', sayilar) } };
+  const konuBul = (K, s) => { let k = null; for (const t of K.icindekiler || []) if (t.s <= s) { const m = /^(\d+)\.(\d+)\s/.exec(t.ad); k = m ? m[1] + '.' + m[2] : t.u ? t.u + '.0' : null } return k };
+  const izleyici = (n, K) => { const gorulen = new Set(); let z = 0; return { dur: () => clearTimeout(z), sayfa: s => { clearTimeout(z); const k = konuBul(K, s); if (k && !gorulen.has(k)) z = setTimeout(() => { gorulen.add(k); say('konu', n, k) }, sec.konuBekle || 8000) } } }; // 8 saniyeden az kalınan konu sayılmaz
+
   // --- kitabı açma: ilk açılışta iner, sonra internetsiz de açılır; dosyası değişmişse yenisi alınır
   const ac = async n => {
     const eskimis = inen.has(n) && cevrim && dr.surum[n] && await Depo.al('surum:' + n).catch(() => null) !== dr.surum[n];
@@ -285,7 +296,8 @@ function kitaplikAc(kok, api, sec = {}) {
     let hz; try { const k = await Depo.al('kitap:' + n); hz = await kitapHazirla(k) } catch (e) { haber(L('Bu tarayıcı eski olduğu için kitabı açamadı. Tarayıcıyı güncelle.', 'This browser is too old to open the book. Please update it.')); return }
     if (acikPencere) { acikPencere.kapat(); acikPencere = null }
     const y = kok.scrollTop; clearInterval(zam); kok.classList.add('okunuyor');
-    okur = okuyucuAc(kok, hz, kim.eposta, () => { okur = null; kok.classList.remove('okunuyor'); ciz(); kok.scrollTop = y; basla() });
+    say('ac', n); const iz = izleyici(n, hz);
+    okur = okuyucuAc(kok, hz, kim.eposta, () => { iz.dur(); okur = null; kok.classList.remove('okunuyor'); ciz(); kok.scrollTop = y; basla() }, iz.sayfa);
   };
 
   // --- giriş: adres, sonra kod; ikisi de aynı kutuda. bitti() giriş olunca çağrılır.
@@ -312,7 +324,7 @@ function kitaplikAc(kok, api, sec = {}) {
 
   // --- kitap penceresi: üstte yapılacak iş, altta örnek sayfalar ve içindekiler
   const kitapPenceresi = (n, yarim) => {
-    if (acikPencere) acikPencere.kapat();
+    if (acikPencere) acikPencere.kapat(); if (!bakilan.has(n)) { bakilan.add(n); say('bak', n) }
     const is = $h('div', { class: 'isy' }), p = pencere(KITAP[n][0]);
     const iste = async () => { const r = await al({ islem: 'iste', jeton: kim.jeton, fasikul: n }); if (!r.tamam) { if (r.hata === 'giris') await cikis(); isCiz(hataYaz(r.hata)); return } uygula(r); ciz(); isCiz() };
     const isCiz = (hata = '') => {
@@ -358,21 +370,22 @@ function kitaplikAc(kok, api, sec = {}) {
       !cevrim && $h('p', { class: 'cvd', role: 'status' }, L('İnternet yok. Daha önce açtığın kitaplar yine açılır.', 'No internet. Books you have opened before still open.')),
       $h('section', { class: 'giris' }, $h('div', {}, $h('h1', {}, L('Matematik kitaplığı', 'Maths library')), $h('p', {}, kim ? L('Kitabını seç ve aç. Yenisini istemek için kapağına dokun.', 'Pick a book and open it. Tap a cover to request a new one.') : L('Kitabı seç, postana gelen kodu yaz, iste. Onaylanınca burada açılır.', 'Pick a book, type the code from your mail and request it. It opens here once approved.'))), g),
       rafYer, $h('section', { class: 'kurs' }, $h('div', {}, $h('h2', {}, L('Tahtanda ya da bilgisayarında simgesi olsun', 'Keep it as an icon on your board or computer')), $h('p', {}, kur ? L('Bir kez kur, sonra simgesinden aç.', 'Install it once, then open it from its icon.') : /iPad|iPhone/.test(navigator.userAgent) ? L('Paylaş düğmesine bas, "Ana Ekrana Ekle"yi seç.', 'Press the Share button and choose "Add to Home Screen".') : /Android/.test(navigator.userAgent) ? L('Tarayıcının menüsünden "Ana ekrana ekle"yi seç.', 'Choose "Add to Home screen" in the browser menu.') : L('Bu sayfayı Chrome ya da Edge ile aç, adres çubuğundaki yükle simgesine bas.', 'Open this page in Chrome or Edge and press the install icon in the address bar.'))), kur && dugme('yukle', L('Bu cihaza kur', 'Install on this device'), async () => { const k = kur; kur = null; await k.prompt(); ciz() }, { class: 'ana' })),
-      $h('footer', { class: 'dip' }, $h('span', {}, 'Umutcan Eke'), $h('span', {}, 'Gureba Publication'), $h('span', {}, 'A non-profit publication. Not made for sale.'))));
+      $h('footer', { class: 'dip' }, $h('span', {}, 'Umutcan Eke'), $h('span', {}, 'Gureba Publication'), $h('span', {}, L('Hangi kitap ve konuların açıldığını isimsiz sayarız.', 'We count which books and topics are opened, without names.')), $h('span', {}, 'A non-profit publication. Not made for sale.'))));
     rafCiz(); kok.scrollTop = y; if (odak) { g.focus(); g.setSelectionRange(ara.length, ara.length) } if (acikPencere) acikPencere.ciz() };
   const basla = () => { clearInterval(zam); zam = setInterval(() => { if (!document.hidden && !okur) yenile() }, sec.aralik || 60000) };
-  const gorun = () => { if (!document.hidden && !okur) yenile() }, kurulum = e => { e.preventDefault(); kur = e; if (!okur) ciz() };
+  const gorun = () => { if (document.hidden) sayYolla(); else if (!okur) yenile() }, kurulum = e => { e.preventDefault(); kur = e; if (!okur) ciz() };
   document.addEventListener('visibilitychange', gorun); addEventListener('beforeinstallprompt', kurulum);
   const hedefeGit = async h => { const m = /^#?kitap-(\d+)$/.exec(h || ''), n = m && +m[1]; if (!n || !KITAP[n] || okur) return; if (kim) await yenile(); if (durum(n) === 'acik') ac(n); else kitapPenceresi(n) };
   (async () => {
     kim = await Depo.al('kimlik').catch(() => null) || null; const o = await Depo.al('durum').catch(() => null); if (o && kim) dr = o;
     for (const k of await Depo.anahtarlar('kitap:').catch(() => [])) inen.add(+k.slice(6));
+    const s = await Depo.al('sayac').catch(() => null); if (s) sayilar = s;
     ciz(); basla();
     const y = !kim && await Depo.al('yarim').catch(() => null); // kod beklerken sayfa kapandıysa kaldığı yerden
     if (sec.hedef && /kitap-\d/.test(sec.hedef)) await hedefeGit(sec.hedef); else if (y && y.n && Date.now() - y.t < 36e5) kitapPenceresi(y.n, y.eposta);
     yenile();
   })();
-  return { git: hedefeGit, yenile, dur: () => { clearInterval(zam); document.removeEventListener('visibilitychange', gorun); removeEventListener('beforeinstallprompt', kurulum) } };
+  return { git: hedefeGit, yenile, dur: () => { clearInterval(zam); clearTimeout(zs); document.removeEventListener('visibilitychange', gorun); removeEventListener('beforeinstallprompt', kurulum) } };
 }
 
 // Canlı sürüm: AYAR.api Google Apps Script adresidir. Çerez gitmez.
