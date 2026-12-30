@@ -5,6 +5,7 @@
 {
 const API = 'https://script.google.com/macros/s/AKfycbzU39Kglls99e0rAseXuAKg5ZC4tQJk0wE46nzkpY_GWtftCF-95_l69zZ2ui5_MWz6gQ/exec';
 const KITAP = ['', 'Trigonometry', 'Logarithms', 'Quadratics', 'Calculus', 'Counting and Probability', 'Functions', 'Coordinate Geometry', 'Triangles', 'Polygons and Quadrilaterals', 'Circles', 'Solids', 'Vectors', 'Sequences and Series', 'Statistics', 'Polynomials', 'Complex Numbers', 'Numbers', 'Sets, Logic and Relations', 'Algebra', 'Matrices'];
+KITAP[100] = 'One of Every Kind';
 const $ = i => document.getElementById(i);
 const h = (t, o, ...c) => { const e = document.createElement(t); for (const k in o || {}) { const v = o[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v) } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e };
 const dg = (y, f, c) => h('button', { type: 'button', class: c, onclick: f }, y);
@@ -50,7 +51,7 @@ const ozt = l => { const b = say(l, 'Bekliyor'), a = say(l, 'Onaylandı'), r = s
 const okurlar = () => { const q = kucuk(ara), L = oku().filter(k => k.e.includes(q)); $('bil').textContent = `${L.length} okur`;
   return L.length ? h('ul', {}, L.map(k => acilir('o:' + k.e, { ic: [h('span', {}, k.e), ozt(k.l)] }, () => { const b = k.l.filter(o => o.durum === 'Bekliyor'); return k.l.length ? [b.length > 1 && h('div', { class: 'tp' }, dg(`Bekleyen ${b.length} isteği onayla`, () => toplu(b, k.e), 'ana')), h('ul', {}, k.l.map(o => satir(o, 'kitap')))] : h('p', { class: 'bo' }, 'Bu okur kod istedi, henüz kitap istemedi.') }))) : h('p', { class: 'bo' }, 'Bu adresle okur yok.') };
 const kitaplar = () => { const q = kucuk(ara), N = KITAP.map((_, n) => n).filter(n => n && kucuk(KITAP[n]).includes(q)); $('bil').textContent = `${N.length} kitap`;
-  return N.length ? h('ul', {}, N.map(n => { const l = v.talepler.filter(o => +o.fasikul === n).sort(yeni); return acilir('k:' + n, { k: 1, ic: [h('img', { src: `kapak/${n}.jpg`, alt: '' }), h('span', {}, `${n}. ${KITAP[n]}`), ozt(l)] }, () => l.length ? h('ul', {}, l.map(o => satir(o, 'okur'))) : h('p', { class: 'bo' }, 'Bu kitabı henüz kimse istemedi.')) })) : h('p', { class: 'bo' }, 'Bu adla kitap yok.') };
+  return N.length ? h('ul', {}, N.map(n => { const l = v.talepler.filter(o => +o.fasikul === n).sort(yeni); return acilir('k:' + n, { k: 1, ic: [h('img', { src: `kapak/${n}.jpg`, alt: '' }), h('span', {}, n < 100 ? `${n}. ${KITAP[n]}` : KITAP[n]), ozt(l)] }, () => l.length ? h('ul', {}, l.map(o => satir(o, 'okur'))) : h('p', { class: 'bo' }, 'Bu kitabı henüz kimse istemedi.')) })) : h('p', { class: 'bo' }, 'Bu adla kitap yok.') };
 
 // Excel'e yapıştırmak için sekmeyle ayrılmış tablo; = + - @ ile başlayan yazı formül sayılmasın diye önüne ' konur
 const kopyala = async () => { const g = s => { s = String(s).replace(/[\t\r\n]+/g, ' '); return /^[=+\-@]/.test(s) ? "'" + s : s }, s = [['Okur', 'Açık kitaplar', 'Bekleyen istekler', 'Reddedilenler'], ...oku().map(k => [k.e, ...['Onaylandı', 'Bekliyor', 'Reddedildi'].map(d => k.l.filter(o => o.durum === d).map(o => ad(o.fasikul)).join('; '))])];
