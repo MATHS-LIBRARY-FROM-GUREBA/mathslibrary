@@ -101,7 +101,7 @@ input:not([type=file]){width:100%;min-height:54px;border:2px solid var(--cz);bor
 .yol{padding-top:44px}.yol h2{font-size:clamp(23px,2vw,32px);margin-bottom:16px}.yol h3{font-size:19px;margin:0 0 6px;color:var(--kh)}.yol>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px 34px}.yol ol{list-style:none;margin:0;padding:0}.yol li{border-top:1.5px solid #5a351633}.yol li button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;background:none;font-weight:600;text-align:left}.yol li button:hover{text-decoration:underline}.yol li img{width:28px;height:40px;object-fit:cover;border-radius:2px}
 .kurs{background:var(--kh);color:#fff8ea;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between;padding:30px max(16px,4vw)}.kurs>div{flex:1 1 320px}.kurs h2{color:#fff8ea;font-size:26px;margin-bottom:6px}
 /* kitap penceresi */
-.pnc.ktp{grid-template-columns:minmax(0,1fr)}.ktp h3{font-size:20px;margin:6px 0 0}.kust{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:start}.kust>img{width:100%;height:auto;border-radius:2px 6px 6px 2px;box-shadow:4px 6px 12px #3b2a1447}.kalt{color:var(--so);margin-bottom:12px}.isy{display:grid;gap:8px;max-width:440px}.adim{display:grid;gap:8px}.adim .hata{min-height:0}.adim .hata:empty{display:none}.gks{justify-self:start;margin-bottom:6px}.gks button{min-width:112px;min-height:50px}.gldi{background:var(--du2);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}.adim .bag{justify-self:start;padding-inline:0}#kod{letter-spacing:.2em;font-size:26px}.altb{display:flex;flex-wrap:wrap;gap:0 14px}.altb .bag{padding-inline:0}.kirik{font-weight:600;font-size:20px;overflow-wrap:anywhere}
+.pnc.ktp{grid-template-columns:minmax(0,1fr)}.ktp h3{font-size:20px;margin:6px 0 0}.kust{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:start}.kust>img{width:100%;height:auto;border-radius:2px 6px 6px 2px;box-shadow:4px 6px 12px #3b2a1447}.kalt{color:var(--so);margin-bottom:12px}.isy{display:grid;gap:8px;max-width:440px}.adim{display:grid;gap:8px}.adim .hata{min-height:0}.adim .hata:empty{display:none}.adim .hata .iki{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.adim .bag:disabled{color:var(--so);text-decoration:none;cursor:default;opacity:1}.gks{justify-self:start;margin-bottom:6px}.gks button{min-width:112px;min-height:50px}.gldi{background:var(--du2);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}.adim .bag{justify-self:start;padding-inline:0}#kod{letter-spacing:.2em;font-size:26px}.altb{display:flex;flex-wrap:wrap;gap:0 14px}.altb .bag{padding-inline:0}.kirik{font-weight:600;font-size:20px;overflow-wrap:anywhere}
 .bilgi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;background:var(--du2);border-radius:10px;padding:14px 16px}.bilgi p{overflow-wrap:anywhere}
 .kds{overflow-x:auto;border:1.5px solid var(--cz)}.kds img{display:block;height:min(62vh,600px);width:auto;max-width:none}.kdu{columns:2 280px;column-gap:32px}.kdu>div{break-inside:avoid;margin-bottom:16px}.kdu ul{margin:4px 0 0;padding-left:20px;font-size:16px;line-height:1.4}
 .inyor{position:fixed;inset:0;z-index:55;background:#dbe8d4f5;display:grid;justify-items:center;align-content:center;gap:12px;padding:20px;text-align:center}.inyor img{width:150px;border-radius:3px;box-shadow:4px 6px 12px #3b2a1447}.inyor b{font:700 28px/1.1 "Kitap Serif",serif;color:var(--kh)}.inyor span{max-width:28em}.inyor i{width:200px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--kh) 40%,#fff 0) 0/200% 100%;animation:iny 1.2s linear infinite}@keyframes iny{from{background-position:200% 0}to{background-position:0 0}}
@@ -130,11 +130,17 @@ const pencere=(baslik,...ic)=>{const d=$h('div',{class:'prd',onclick:e=>{if(e.ta
  const k=$h('div',{class:'pnc',role:'dialog','aria-modal':'true','aria-label':baslik},$h('div',{class:'pb'},$h('h2',{},baslik),dugme('kapat','',kap,{'aria-label':L('Kapat','Close')})),...ic);d.append(k);document.body.append(d);addEventListener('keydown',esc,true);(k.querySelector('input,textarea,.ilk')||k.querySelector('button')).focus();d.kapat=kap;return d};
 const haber=(m)=>{document.querySelectorAll('.hbr').forEach(x=>x.remove());const h=$h('div',{class:'hbr',role:'status'},m);document.body.append(h);setTimeout(()=>h.remove(),4200)};
 const HATA=()=>({eposta:L('Bu bir e-posta adresine benzemiyor. ad@ornek.com gibi yaz.','That does not look like an e-mail address. Type it like name@example.com.'),kod:L('Adres ile kod uymadı. Postandaki son kodu yaz.','That address and code do not match. Type the newest code from your mail.'),kilit:L('Çok yanlış deneme oldu. Bir saat sonra dene ya da yeni kod iste.','Too many wrong tries. Try again in an hour or ask for a new code.'),cok:L('Bugün bu adrese 5 posta gitti. Yarın yeniden dene.','We have sent 5 messages to this address today. Try again tomorrow.'),posta:L('Posta şu an gönderilemedi. Biraz sonra yeniden dene.','The message could not be sent just now. Try again a little later.'),ag:L('Bağlantı kurulamadı. İnterneti kontrol edip yeniden dene.','No connection. Check the internet and try again.'),izin:L('Bu fasikül için izin henüz yok.','This fascicle has not been approved yet.'),giris:L('Bu cihazın girişi kapanmış. Yeniden giriş yap.','This device has been signed out. Sign in again.'),anahtar:L('Anahtar doğru değil.','That key is not right.')});
+// Sık yanlış yazılan posta adresleri: gmal.com -> gmail.com. Emin değiliz, bu yüzden yalnız sorulur, kendiliğinden değişmez.
+const POSTALAR=['gmail.com','hotmail.com','outlook.com','yahoo.com','icloud.com','live.com','yandex.com','windowslive.com'],BASKA=['mail.com','ymail.com','gmx.com','email.com','hotmail.co','me.com','aol.com','yahoo.co'];
+const uzaklik=(a,b)=>{const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]};
+const adresOner=x=>{const p=String(x).trim().toLowerCase().split('@');if(p.length!==2||!p[0]||!p[1]||POSTALAR.includes(p[1])||BASKA.includes(p[1]))return null;const e=POSTALAR.map(d=>[uzaklik(p[1],d),d]).sort((a,b)=>a[0]-b[0])[0];return e[0]<=(e[1].length>8?2:1)?p[0]+'@'+e[1]:null};
 const hataYaz=k=>HATA()[k]||L('Bir şey ters gitti. Yeniden dene.','Something went wrong. Try again.');
 
 const KITAP=[null,['Trigonometry','Triangles, radians, graphs, identities'],['Logarithms','Indices, log laws, e and ln, growth'],['Quadratics','Factorising, equations, inequalities, parabolas'],['Calculus','Limits, derivatives, integrals, areas'],['Counting and Probability','Arrangements, selections, probability'],['Functions','Kinds of functions, graphs, transformations'],['Coordinate Geometry','Lines, circles, loci, transformations'],['Triangles','Congruence, similarity, Pythagoras, area'],['Polygons and Quadrilaterals','Angles, areas, tilings, symmetry'],['Circles','Chords, angles, tangents, arcs'],['Solids','Prisms, pyramids, cones, spheres'],['Vectors','Arrows, scalar product, lines and planes'],['Sequences and Series','Arithmetic, geometric, infinite sums'],['Statistics','Averages, spread, normal curve, tests'],['Polynomials','Division, factors, roots, graphs'],['Complex Numbers','The plane, rotation, powers and roots'],['Numbers','Primes, fractions, percentages, codes'],['Sets, Logic and Relations','Venn diagrams, truth tables, proofs'],['Algebra','Equations, formulas, inequalities'],['Matrices','Products, inverses, transformations, systems']];
 // Word Problems serisi: 100 One of Every Kind
 KITAP[100]=['One of Every Kind','390 word problems, 5 levels, a hint for each'];
+// En çok istenenler sunucudan gelir; ilk açılışta yanıt gelene kadar bu sıra görünür (30 Aralık 2026).
+const ISTENEN=[1,15,17,4,6];
 const RAF=[['Numbers and algebra',[17,19,3,15,16]],['Geometry',[8,9,10,11,12]],['Graphs and calculus',[6,7,1,2,4]],['Logic, patterns, data and chance',[18,20,13,5,14]],['Word problems',[100]]];
 
 // Okuyucu: basılı sayfa görünümü + soru soru görünüm + kalem katmanı.
@@ -267,10 +273,11 @@ function kitaplikAc(kok, api, sec = {}) {
   const ETIKET = () => ({ acik: L('Aç', 'Open'), bekle: L('Onay bekliyor', 'Waiting'), ret: L('İzin verilmedi', 'Not approved'), iste: L('İste', 'Request'), yakin: L('Yakında', 'Coming soon'), bak: L('Bakılıyor', 'Checking') });
 
   // --- sunucuyla eşleşme
-  const uygula = r => { dr = { talepler: r.talepler || {}, hazir: r.hazir, surum: r.surum || {}, yonetici: !!r.yonetici, bekleyen: r.bekleyen || 0 }; yaz('durum', dr) };
+  let istenen = ISTENEN; const istenenAl = r => { if (!Array.isArray(r.istenen) || !r.istenen.length || r.istenen.join() === istenen.join()) return false; istenen = r.istenen.filter(n => KITAP[n]); yaz('istenen', istenen); return true };
+  const uygula = r => { istenenAl(r); dr = { talepler: r.talepler || {}, hazir: r.hazir, surum: r.surum || {}, yonetici: !!r.yonetici, bekleyen: r.bekleyen || 0 }; yaz('durum', dr) };
   const cikis = async () => { kim = null; dr = { talepler: {}, hazir: dr.hazir, surum: {} }; await Depo.sil('kimlik').catch(() => { }); await Depo.sil('durum').catch(() => { }); ciz() };
   const yenile = async () => {
-    if (!kim) { const r = await al({ islem: 'vitrin' }), ilk = !bakildi; bakildi = true; if (kim) return; const fark = r.tamam && JSON.stringify(r.hazir) !== JSON.stringify(dr.hazir); if (fark) dr.hazir = r.hazir; if (fark || ilk) ciz(); return }
+    if (!kim) { const r = await al({ islem: 'vitrin' }), ilk = !bakildi; bakildi = true; if (kim) return; const fark = r.tamam && JSON.stringify(r.hazir) !== JSON.stringify(dr.hazir); if (fark) dr.hazir = r.hazir; if (r.tamam && istenenAl(r) || fark || ilk) ciz(); return }
     const j = kim.jeton, r = await al({ islem: 'durumlar', jeton: j }); if (!kim || kim.jeton !== j) return;
     if (r.hata === 'giris') { await cikis(); haber(hataYaz('giris')); return }
     bakildi = true; const once = JSON.stringify([dr, cevrim]), eski = dr.talepler;
@@ -312,26 +319,40 @@ function kitaplikAc(kok, api, sec = {}) {
 
   // --- giriş ve kayıt. Giriş: e-posta + kod, iki kutu birlikte. Kayıt: yalnız e-posta; kod postayla gelir ve kalıcıdır.
   // Kayıttan sonra aynı giriş kutuları adres dolu olarak açılır. bitti() giriş olunca çağrılır.
+  const sonPosta = {}, BEKLE = sec.kodBekle || 6e4;
   const girisKutusu = (yer, n, bitti) => {
-    const kutuE = a0 => $h('input', { id: 'eposta', type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email', value: a0, placeholder: 'name@example.com' });
+    const kutuE = a0 => $h('input', { oninput: v => { delete v.target.dataset.tamam }, id: 'eposta', type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email', value: a0, placeholder: 'name@example.com' });
     const sekme = acik => $h('div', { class: 'ikili gks', role: 'group' }, [['giris', L('Giriş yap', 'Sign in')], ['kayit', L('Kayıt ol', 'Sign up')]].map(([k, y]) => $h('button', { type: 'button', 'aria-pressed': String(k === acik), onclick: () => { const e = yer.querySelector('#eposta'), v = e ? e.value : ''; k === 'giris' ? girisCiz(v) : kayitCiz(v) } }, y)));
-    const kodYolla = async (adres, tuzak, m) => { m.textContent = ''; const r = await al({ islem: 'programIste', eposta: adres, site: tuzak, dil: DIL }); if (!r.tamam) { m.textContent = hataYaz(r.hata); return false } yaz('yarim', { eposta: adres, n, t: Date.now() }); return true };
+    // Aynı adrese bir dakika içinde ikinci posta gitmez: ilk posta çoğu zaman yoldadır.
+    const kalan = a => Math.max(0, Math.ceil(((sonPosta[a] || 0) + BEKLE - Date.now()) / 1000));
+    const mesgulse = async (b, y, f) => { const s = b.querySelector('span') || b, once = s.textContent; b.disabled = true; s.textContent = y; try { return await f() } finally { b.disabled = false; s.textContent = once } };
+    // Adres yanlış yazılmış görünüyorsa sorar. true: devam et, false: okur cevap verecek.
+    const adresSor = (e, m, devam) => { const o = !e.dataset.tamam && adresOner(e.value); if (!o) return true;
+      const sec = (y, v) => $h('button', { type: 'button', class: 'dg', onclick: () => { e.value = v; e.dataset.tamam = '1'; m.textContent = ''; devam() } }, y);
+      koy(m, $h('b', {}, L(`${o} mu demek istedin?`, `Did you mean ${o}?`)), $h('span', { class: 'iki' }, sec(L('Evet, düzelt', 'Yes, correct it'), o), sec(L('Hayır, adresim doğru', 'No, my address is right'), e.value))); m.querySelector('button').focus(); return false };
+    const kodYolla = async (adres, tuzak, m) => { m.textContent = ''; if (kalan(adres)) return true; const r = await al({ islem: 'programIste', eposta: adres, site: tuzak, dil: DIL }); if (!r.tamam) { m.textContent = hataYaz(r.hata); return false } sonPosta[adres] = Date.now(); yaz('yarim', { eposta: adres, n, t: Date.now() }); return true };
     const girisCiz = (a0 = '', geldi = false) => {
       const m = $h('p', { class: 'hata', role: 'alert' }), e = kutuE(a0), k = $h('input', { id: 'kod', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 14, placeholder: '000 000' }), b = dugme(null, L('Giriş yap', 'Sign in'), null, { class: 'ana by' }); b.type = 'submit';
       const adres = () => e.value.trim().toLowerCase();
+      const iste = async () => { if (yeni.disabled || !adresSor(e, m, iste)) return; const ok = await mesgulse(yeni, L('Gönderiliyor…', 'Sending…'), () => kodYolla(adres(), '', m)); if (ok) girisCiz(adres(), true); else if (!e.value) e.focus() };
+      const yeni = $h('button', { type: 'button', class: 'bag', onclick: iste });
+      const say = () => { if (yeni.disabled && !yeni.dataset.b) return; const s = kalan(adres()); yeni.disabled = s > 0; if (s) yeni.dataset.b = 1; else delete yeni.dataset.b;
+        yeni.textContent = s ? L(`Kod gelmediyse ${s} saniye sonra yeniden iste`, `No code? Ask again in ${s} seconds`) : geldi && adres() === a0 ? L('Kod gelmedi, yeniden gönder', 'No code yet, send it again') : L('Kodum yok ya da unuttum', 'I have no code, or forgot it') };
+      say(); e.addEventListener('input', say); const z = setInterval(() => yeni.isConnected ? say() : clearInterval(z), 1000);
       const f = $h('form', { class: 'adim', novalidate: true, onsubmit: async v => {
-        v.preventDefault(); if (b.disabled) return; b.disabled = true; m.textContent = '';
-        const r = await al({ islem: 'giris', eposta: adres(), kod: k.value }); b.disabled = false;
+        v.preventDefault(); if (b.disabled) return; m.textContent = ''; if (!adresSor(e, m, () => f.requestSubmit())) return;
+        await mesgulse(b, L('Giriliyor…', 'Signing in…'), async () => { // kitaplık gelene kadar düğme kapalı kalır, ikinci basış ikinci giriş açmaz
+        const r = await al({ islem: 'giris', eposta: adres(), kod: k.value });
         if (!r.tamam) { m.textContent = hataYaz(r.hata); (r.hata === 'eposta' ? e : k).select(); return }
         kim = { jeton: r.jeton, eposta: r.eposta }; await yaz('kimlik', kim); yaz('tanidik', 1); await Depo.sil('yarim').catch(() => { });
-        const d = await al({ islem: 'durumlar', jeton: kim.jeton }); if (d.tamam) uygula(d); ciz(); basla(); bitti() } },
-        geldi && $h('p', { class: 'gldi', role: 'status' }, L(`Kodunu ${a0} adresine gönderdik. Gelmediyse gereksiz posta klasörüne bak. Kodu sakla, her cihazda onunla girersin.`, `We sent your code to ${a0}. If it is not there, look in the spam folder. Keep it: you sign in with it on every device.`)),
+        const d = await al({ islem: 'durumlar', jeton: kim.jeton }); if (d.tamam) uygula(d); ciz(); basla(); bitti() }) } },
+        geldi && $h('p', { class: 'gldi', role: 'status' }, L('Posta yolda: ', 'On its way: '), $h('b', {}, a0), $h('br'), L('Bir iki dakika sürebilir. İstenmeyenler (spam) klasörüne de bak. Kodu sakla, her cihazda onunla girersin.', 'It can take a minute or two. Look in the spam folder too. Keep the code: you sign in with it on every device.')),
         $h('label', { for: 'eposta' }, L('E-posta', 'E-mail')), e, $h('label', { for: 'kod' }, L('Kod', 'Code')), k, m, b,
-        $h('button', { type: 'button', class: 'bag', onclick: async v => { const t = v.target; t.disabled = true; const ok = await kodYolla(adres(), '', m); t.disabled = false; if (ok) girisCiz(adres(), true); else if (!e.value) e.focus() } }, geldi ? L('Kod gelmedi, yeniden gönder', 'No code yet, send it again') : L('Kodum yok ya da unuttum', 'I have no code, or forgot it')));
+yeni);
       koy(yer, sekme('giris'), f); (a0 ? k : e).focus() };
     const kayitCiz = (a0 = '') => {
       const m = $h('p', { class: 'hata', role: 'alert' }), e = kutuE(a0), tz = $h('input', { class: 'tzk', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true', name: 'site' }), b = dugme(null, L('Kayıt ol', 'Sign up'), null, { class: 'ana by' }); b.type = 'submit';
-      koy(yer, sekme('kayit'), $h('form', { class: 'adim', novalidate: true, onsubmit: async v => { v.preventDefault(); if (b.disabled) return; b.disabled = true; const a = e.value.trim().toLowerCase(), ok = await kodYolla(a, tz.value, m); b.disabled = false; if (ok) girisCiz(a, true); else e.focus() } },
+      koy(yer, sekme('kayit'), $h('form', { class: 'adim', novalidate: true, onsubmit: async v => { v.preventDefault(); if (b.disabled) return; m.textContent = ''; const f = v.target; if (!adresSor(e, m, () => f.requestSubmit())) return; const a = e.value.trim().toLowerCase(), ok = await mesgulse(b, L('Gönderiliyor…', 'Sending…'), () => kodYolla(a, tz.value, m)); if (ok) girisCiz(a, true); else e.focus() } },
         $h('label', { for: 'eposta' }, L('E-posta', 'E-mail')), e, tz, m, b,
         $h('p', { class: 'ipu' }, L('Kodun postana gelir. Ücretsiz, adresini yalnız yayıncı görür.', 'Your code comes by e-mail. It is free, and only the publisher sees your address.')))); e.focus() };
     return { ac: async () => await Depo.al('tanidik').catch(() => null) ? girisCiz() : n ? kayitCiz() : girisCiz(), kod: a => girisCiz(a, true) } };
@@ -375,6 +396,7 @@ function kitaplikAc(kok, api, sec = {}) {
         $h('ul', { class: 'bul' }, S.map(({ n, b }) => $h('li', {}, $h('button', { type: 'button', onclick: () => sec1(n) }, $h('img', { src: VERI.kapak[n], alt: '' }), $h('span', {}, $h('b', {}, KITAP[n][0]), b.slice(0, 5).map(x => $h('span', {}, x)), b.length > 5 && $h('span', {}, L(`ve ${b.length - 5} başlık daha`, `and ${b.length - 5} more`)))))))));
       return }
     koy(rafYer, benim.length > 0 && $h('section', { class: 'rf ben' }, $h('h2', {}, L('Senin kitapların', 'Your books')), $h('ul', { class: 'izg' }, benim.map(kart))),
+      $h('section', { class: 'rf cok' }, $h('h2', {}, L('En çok istenenler', 'Most requested')), $h('ul', { class: 'izg' }, istenen.map(kart))),
       RAF.map(([ad, ns], i) => $h('section', { class: 'rf' }, $h('h2', {}, DIL === 'tr' ? ['Sayılar ve cebir', 'Geometri', 'Grafikler ve kalkülüs', 'Mantık, örüntü, veri ve olasılık', 'Sözel problemler'][i] : ad), $h('ul', { class: 'izg' }, ns.map(kart)))),
       yollar.length > 0 && $h('section', { class: 'yol' }, $h('h2', {}, L('Nereden başlamalı?', 'Where to start?')), $h('div', {}, yollar.map(([tr, en, l]) => $h('div', {}, $h('h3', {}, L(tr, en)), $h('ol', {}, l.map(n => $h('li', {}, $h('button', { type: 'button', onclick: () => kitapPenceresi(n) }, $h('img', { src: VERI.kapak[n], alt: '' }), KITAP[n][0]))))))))) };
   const ciz = () => {
@@ -394,9 +416,10 @@ function kitaplikAc(kok, api, sec = {}) {
   (async () => {
     kim = await Depo.al('kimlik').catch(() => null) || null; const o = await Depo.al('durum').catch(() => null); if (o && kim) dr = o;
     for (const k of await Depo.anahtarlar('kitap:').catch(() => [])) inen.add(+k.slice(6));
+    const i0 = await Depo.al('istenen').catch(() => null); if (Array.isArray(i0) && i0.length) istenen = i0.filter(n => KITAP[n]);
     const s = await Depo.al('sayac').catch(() => null); if (s) sayilar = s; const g0 = await Depo.al('gordu').catch(() => null); if (g0) gordu = g0;
     ciz(); basla(); say('site', 0);
-    const y = !kim && await Depo.al('yarim').catch(() => null); // kod beklerken sayfa kapandıysa kaldığı yerden
+    const y = !kim && await Depo.al('yarim').catch(() => null); if (y && y.eposta) sonPosta[y.eposta] = y.t; // kod beklerken sayfa kapandıysa kaldığı yerden
     if (sec.hedef && /kitap-\d/.test(sec.hedef)) await hedefeGit(sec.hedef); else if (y && Date.now() - y.t < 36e5) y.n ? kitapPenceresi(y.n, y.eposta) : hesapPenceresi(y.eposta);
     yenile();
   })();
