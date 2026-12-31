@@ -8,7 +8,8 @@ const KITAP = ['', 'Trigonometry', 'Logarithms', 'Quadratics', 'Calculus', 'Coun
 KITAP[100] = 'One of Every Kind';
 [['Beginner', 101, 3], ['Elementary', 104, 7], ['Intermediate', 111, 10], ['Upper Intermediate', 121, 10], ['Advanced', 131, 6]].forEach(([ad, n, k]) => { for (let i = 0; i < k; i++) KITAP[n + i] = `${ad} Book ${i + 1}`; });
 ['Matter', 'Atoms', 'The Periodic Table', 'Bonds', 'Reactions', 'Counting Atoms', 'Gases', 'Water and Solutions', 'Acids and Bases', 'Energy and Speed', 'Equilibrium', 'Electrons at Work', 'Metals', 'Carbon'].forEach((ad, i) => KITAP[201 + i] = ad); // Kimya seti
-for (let i = 1; i <= 5; i++) KITAP[300 + i] = `500 Su Hayvanı ${i}`;
+for (let i = 1; i <= 10; i++) KITAP[310 + i] = `500 Su Hayvanı ${i}`;
+for (let i = 1; i <= 5; i++) KITAP[300 + i] = `500 Su Hayvanı ${2 * i - 1} ve ${2 * i}`; // eski beş cildin izni iki yeni cildi açar
 KITAP[401] = 'IQ Book for Mesudalim';
 const $ = i => document.getElementById(i);
 const h = (t, o, ...c) => { const e = document.createElement(t); for (const k in o || {}) { const v = o[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v) } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e };
