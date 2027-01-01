@@ -11,6 +11,7 @@ KITAP[100] = 'One of Every Kind';
 for (let i = 1; i <= 10; i++) KITAP[310 + i] = `500 Su Hayvanı ${i}`;
 for (let i = 1; i <= 5; i++) KITAP[300 + i] = `500 Su Hayvanı ${2 * i - 1} ve ${2 * i}`; // eski beş cildin izni iki yeni cildi açar
 KITAP[401] = 'IQ Book for Mesudalim';
+KITAP[601] = 'Olympiad Mathematics';
 ['Scientific Method', 'Classification', 'Evolution', 'Diversity of Life', 'Molecules of Life', 'Cell Structure', 'Membranes and Transport', 'Enzymes', 'Cell Division', 'ATP and Energy', 'Glycolysis and Fermentation', 'Aerobic Respiration', 'Photosynthesis', 'Metabolic Pathways', 'Mendelian Genetics', 'Population Genetics', 'DNA to Protein', 'Gene Regulation and Mutations', 'Biotechnology', 'Circulation and Respiration', 'Digestion and Excretion', 'Nerves and Senses', 'Hormones and Reproduction', 'Muscles, Bones and Immunity', 'Bacteria', 'Viruses and Prions', 'Fungi and Protozoa', 'Antimicrobials', 'A Year of Discovery'].forEach((ad, i) => KITAP[501 + i] = ad); // Biyoloji seti: tek izin 29 kitabın hepsini açar
 const biyo = n => +n >= 501 && +n <= 529, ayni = (a, b) => +a === +b || biyo(a) && biyo(b);
 const $ = i => document.getElementById(i);
