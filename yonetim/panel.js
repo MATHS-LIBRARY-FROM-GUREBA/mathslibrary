@@ -11,6 +11,8 @@ KITAP[100] = 'One of Every Kind';
 for (let i = 1; i <= 10; i++) KITAP[310 + i] = `500 Su Hayvanı ${i}`;
 for (let i = 1; i <= 5; i++) KITAP[300 + i] = `500 Su Hayvanı ${2 * i - 1} ve ${2 * i}`; // eski beş cildin izni iki yeni cildi açar
 KITAP[401] = 'IQ Book for Mesudalim';
+['Scientific Method', 'Classification', 'Evolution', 'Diversity of Life', 'Molecules of Life', 'Cell Structure', 'Membranes and Transport', 'Enzymes', 'Cell Division', 'ATP and Energy', 'Glycolysis and Fermentation', 'Aerobic Respiration', 'Photosynthesis', 'Metabolic Pathways', 'Mendelian Genetics', 'Population Genetics', 'DNA to Protein', 'Gene Regulation and Mutations', 'Biotechnology', 'Circulation and Respiration', 'Digestion and Excretion', 'Nerves and Senses', 'Hormones and Reproduction', 'Muscles, Bones and Immunity', 'Bacteria', 'Viruses and Prions', 'Fungi and Protozoa', 'Antimicrobials', 'A Year of Discovery'].forEach((ad, i) => KITAP[501 + i] = ad); // Biyoloji seti: tek izin 29 kitabın hepsini açar
+const biyo = n => +n >= 501 && +n <= 529, ayni = (a, b) => +a === +b || biyo(a) && biyo(b);
 const $ = i => document.getElementById(i);
 const h = (t, o, ...c) => { const e = document.createElement(t); for (const k in o || {}) { const v = o[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v) } e.append(...c.flat(9).filter(x => x != null && x !== false)); return e };
 const dg = (y, f, c) => h('button', { type: 'button', class: c, onclick: f }, y);
@@ -20,7 +22,7 @@ let anahtar = null, jeton = null, v = null, sekme = 'ozet', ara = '', acik = nul
 const al = async p => { try { return await (self.ORNEK_API || canli)({ ...p, ...(jeton ? { jeton } : anahtar ? { anahtar } : {}) }) } catch (e) { return { hata: 'ag' } } };
 const haber = m => { $('hb').textContent = m; clearTimeout(zh); zh = setTimeout(() => $('hb').textContent = '', 4500) };
 const sakla = (ad, k) => { try { k ? localStorage.setItem(ad, k) : localStorage.removeItem(ad) } catch (e) { } };
-const ad = n => KITAP[+n] || 'Fasikül ' + n;
+const ad = n => biyo(n) ? `Biyoloji seti, 29 kitap (${KITAP[+n]})` : KITAP[+n] || 'Fasikül ' + n;
 const kucuk = s => String(s).trim().toLowerCase();
 const tarih = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) };
 const yeni = (a, b) => String(b.tarih).localeCompare(String(a.tarih));
@@ -56,7 +58,7 @@ const ozt = l => { const b = say(l, 'Bekliyor'), a = say(l, 'Onaylandı'), r = s
 const okurlar = () => { const q = kucuk(ara), L = oku().filter(k => k.e.includes(q)); $('bil').textContent = `${L.length} okur`;
   return L.length ? h('ul', {}, L.map(k => acilir('o:' + k.e, { ic: [h('span', {}, k.e), ozt(k.l)] }, () => { const b = k.l.filter(o => o.durum === 'Bekliyor'); return k.l.length ? [b.length > 1 && h('div', { class: 'tp' }, dg(`Bekleyen ${b.length} isteği onayla`, () => toplu(b, k.e), 'ana')), h('ul', {}, k.l.map(o => satir(o, 'kitap')))] : h('p', { class: 'bo' }, 'Bu okur kod istedi, henüz kitap istemedi.') }))) : h('p', { class: 'bo' }, 'Bu adresle okur yok.') };
 const kitaplar = () => { const q = kucuk(ara), N = KITAP.map((_, n) => n).filter(n => n && kucuk(KITAP[n]).includes(q)); $('bil').textContent = `${N.length} kitap`;
-  return N.length ? h('ul', {}, N.map(n => { const l = v.talepler.filter(o => +o.fasikul === n).sort(yeni); return acilir('k:' + n, { k: 1, ic: [h('img', { src: `kapak/${n}.jpg`, alt: '' }), h('span', {}, n < 100 ? `${n}. ${KITAP[n]}` : KITAP[n]), ozt(l)] }, () => l.length ? h('ul', {}, l.map(o => satir(o, 'okur'))) : h('p', { class: 'bo' }, 'Bu kitabı henüz kimse istemedi.')) })) : h('p', { class: 'bo' }, 'Bu adla kitap yok.') };
+  return N.length ? h('ul', {}, N.map(n => { const l = v.talepler.filter(o => ayni(o.fasikul, n)).sort(yeni); return acilir('k:' + n, { k: 1, ic: [h('img', { src: `kapak/${n}.jpg`, alt: '' }), h('span', {}, n < 100 ? `${n}. ${KITAP[n]}` : KITAP[n]), ozt(l)] }, () => l.length ? h('ul', {}, l.map(o => satir(o, 'okur'))) : h('p', { class: 'bo' }, 'Bu kitabı henüz kimse istemedi.')) })) : h('p', { class: 'bo' }, 'Bu adla kitap yok.') };
 
 // Excel'e yapıştırmak için sekmeyle ayrılmış tablo; = + - @ ile başlayan yazı formül sayılmasın diye önüne ' konur
 const kopyala = async () => { const g = s => { s = String(s).replace(/[\t\r\n]+/g, ' '); return /^[=+\-@]/.test(s) ? "'" + s : s }, s = [['Okur', 'Açık kitaplar', 'Bekleyen istekler', 'Reddedilenler'], ...oku().map(k => [k.e, ...['Onaylandı', 'Bekliyor', 'Reddedildi'].map(d => k.l.filter(o => o.durum === d).map(o => ad(o.fasikul)).join('; '))])];
