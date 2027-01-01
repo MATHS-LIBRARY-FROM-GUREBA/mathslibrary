@@ -219,10 +219,10 @@ const KITAP_DIL={'1-fr':["Trigonométrie", "Triangles, radians, courbes, identit
 const DIL_AD={en:'English',tr:'Türkçe',fr:'Français'};
 // En çok istenenler sunucudan gelir; ilk açılışta yanıt gelene kadar bu sıra görünür (30 Aralık 2026).
 const ISTENEN=[1,15,17,4,6];
-const RAF=[['Numbers and algebra',[17,19,3,15,16]],['Geometry',[8,9,10,11,12]],['Graphs and calculus',[6,7,1,2,4]],['Logic, patterns, data and chance',[18,20,13,5,14]],['Olympiad',[601,602,603]],['Word problems',[100]],...WP.map(([ad,n,k])=>['Word problems: '+ad,Array.from({length:k},(_,i)=>n+i)])];
+const RAF=[['Olympiad workbooks',[601,602,603]],['Numbers and algebra',[17,19,3,15,16]],['Geometry',[8,9,10,11,12]],['Graphs and calculus',[6,7,1,2,4]],['Logic, patterns, data and chance',[18,20,13,5,14]],['Word problems',[100]],...WP.map(([ad,n,k])=>['Word problems: '+ad,Array.from({length:k},(_,i)=>n+i)])];
 RAF.push(['Chemistry, Piece by Piece',Array.from({length:14},(_,i)=>201+i)]);
 // Rafın ders bölümleri: [ad (tr, en), bölümün ilk rafı]
-const BOLUM=[['Matematik','Maths',0],['Kimya','Chemistry',RAF.length-1]];
+const BOLUM=[['Olimpiyat','Olympiad',0],['Matematik','Maths',1],['Kimya','Chemistry',RAF.length-1]];
 
 // 500 Su Hayvanı: okuma kitapları, 50'şer hayvanlık 10 cilt, 311-320. İçindekiler hayvan.json'dan derlenirken gelir. 301-305 eski beş cildin numarasıdır.
 (()=>{const A=['Kıyı ve Açık Deniz Balıkları','Resif Balıkları, Köpek Balıkları ve Vatozlar','Göl ve Irmak Balıkları','Akvaryum Balıkları ve Koiler','Ahtapotlar, Midyeler ve Yengeçler','Denizyıldızları, Denizanaları ve Mercanlar','Yunuslar, Balinalar ve Foklar','Su Memelileri, Kurbağalar ve Kaplumbağalar','Penguenler, Martılar ve Balıkçıllar','Ördekler, Kuğular, Timsahlar ve Yılanlar'];
@@ -540,7 +540,7 @@ yeni);
       return }
     koy(rafYer, benim.length > 0 && $h('section', { class: 'rf ben' }, $h('h2', {}, L('Senin kitapların', 'Your books')), $h('ul', { class: 'izg' }, benim.map(kart))),
       $h('section', { class: 'rf cok' }, $h('h2', {}, L('En çok istenenler', 'Most requested')), $h('ul', { class: 'izg' }, istenen.map(kart))),
-      RAF.map(([ad, ns], i) => [BOLUM.filter(b => b[2] === i).map(b => $h('h2', { class: 'brs', id: 'ders-' + i, tabindex: -1 }, L(b[0], b[1]))), $h('section', { class: 'rf' }, $h('h2', {}, DIL === 'tr' ? ['Sayılar ve cebir', 'Geometri', 'Grafikler ve kalkülüs', 'Mantık, örüntü, veri ve olasılık', 'Olimpiyat'][i] || typeof RAF_TR !== 'undefined' && RAF_TR[ad] || ad.replace('Word problems', 'Sözel problemler') : ad), $h('ul', { class: 'izg' }, ns.map(kart)))]),
+      RAF.map(([ad, ns], i) => [BOLUM.filter(b => b[2] === i).map(b => $h('h2', { class: 'brs', id: 'ders-' + i, tabindex: -1 }, L(b[0], b[1]))), $h('section', { class: 'rf' }, $h('h2', {}, DIL === 'tr' ? ['Olimpiyat çalışma kitapları', 'Sayılar ve cebir', 'Geometri', 'Grafikler ve kalkülüs', 'Mantık, örüntü, veri ve olasılık'][i] || typeof RAF_TR !== 'undefined' && RAF_TR[ad] || ad.replace('Word problems', 'Sözel problemler') : ad), $h('ul', { class: 'izg' }, ns.map(kart)))]),
       yollar.length > 0 && $h('section', { class: 'yol' }, $h('h2', {}, L('Nereden başlamalı?', 'Where to start?')), $h('div', {}, yollar.map(([tr, en, l]) => $h('div', {}, $h('h3', {}, L(tr, en)), $h('ol', {}, l.map(n => $h('li', {}, $h('button', { type: 'button', onclick: () => kitapPenceresi(n) }, $h('img', { src: VERI.kapak[n], alt: '' }), KITAP[n][0]))))))))) };
   const ciz = () => {
     if (okur) return; const odak = document.activeElement && document.activeElement.id === 'ara', y = kok.scrollTop;
@@ -574,6 +574,11 @@ yeni);
 const canliApi=async p=>{const r=await fetch(AYAR.api,{method:'POST',body:JSON.stringify(p),credentials:'omit',redirect:'follow'});if(!r.ok)throw Error(r.status);return r.json()};
 (()=>{const k=$h('div',{class:'dyr'});document.body.append(k);document.documentElement.lang=DIL;
  const u=kitaplikAc(k,canliApi,{kok:AYAR.kok,hedef:location.hash});addEventListener('hashchange',()=>u.git(location.hash));
- if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+ // Telefonda açık unutulan sayfa: geri dönülünce yeni sürüm aranır; kitap, pencere ya da yazı açık değilse sayfa yenilenir.
+ if('serviceWorker' in navigator&&isSecureContext){const sw=navigator.serviceWorker,eskiVar=!!sw.controller;let yeni=false;
+  const bos=()=>!k.classList.contains('okunuyor')&&!document.querySelector('[role=dialog],dialog[open]')&&![...document.querySelectorAll('input')].some(i=>i.value),
+   dene=()=>{if(yeni&&bos()){yeni=false;location.reload()}};
+  sw.addEventListener('controllerchange',()=>{if(eskiVar&&performance.now()>3e4){yeni=true;dene()}});
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){dene();r.update().catch(()=>{})}})).catch(()=>{})}})();
 
 </script></body></html>
